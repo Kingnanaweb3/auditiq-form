@@ -1,0 +1,737 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AuditIQ — Workflow Audit Form</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --black: #0a0a0a;
+    --white: #fafafa;
+    --gray: #e8e8e8;
+    --mid: #999;
+    --mono: 'DM Mono', monospace;
+    --sans: 'DM Sans', sans-serif;
+  }
+
+  html { font-size: 16px; scroll-behavior: smooth; }
+
+  body {
+    background: var(--white);
+    color: var(--black);
+    font-family: var(--sans);
+    font-weight: 300;
+    min-height: 100vh;
+    position: relative;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    top: -120px;
+    right: -120px;
+    width: 480px;
+    height: 480px;
+    background: radial-gradient(circle, rgba(255, 180, 210, 0.35) 0%, rgba(255, 150, 190, 0.15) 50%, transparent 75%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -140px;
+    left: -140px;
+    width: 520px;
+    height: 520px;
+    background: radial-gradient(circle, rgba(255, 160, 60, 0.28) 0%, rgba(255, 120, 30, 0.12) 45%, transparent 70%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  header, section, .form-container, footer {
+    position: relative;
+    z-index: 1;
+  }
+
+  /* Header */
+  header {
+    border-bottom: 1px solid var(--black);
+    padding: 24px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .logo {
+    font-family: var(--mono);
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0.05em;
+  }
+
+  .logo span {
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    background: var(--black);
+    border-radius: 50%;
+    margin-right: 8px;
+    vertical-align: middle;
+  }
+
+  .tagline {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--mid);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+  }
+
+  /* Hero */
+  .hero {
+    padding: 80px 48px 60px;
+    border-bottom: 1px solid var(--gray);
+    max-width: 760px;
+  }
+
+  .hero-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--mid);
+    margin-bottom: 20px;
+  }
+
+  .hero h1 {
+    font-size: clamp(32px, 5vw, 52px);
+    font-weight: 300;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 20px;
+  }
+
+  .hero h1 em {
+    font-style: normal;
+    border-bottom: 2px solid var(--black);
+  }
+
+  .hero p {
+    font-size: 16px;
+    color: var(--mid);
+    line-height: 1.6;
+    max-width: 480px;
+  }
+
+  /* Form Layout */
+  .form-container {
+    display: grid;
+    grid-template-columns: 240px 1fr;
+    min-height: calc(100vh - 200px);
+  }
+
+  /* Sidebar */
+  .sidebar {
+    border-right: 1px solid var(--gray);
+    padding: 48px 32px;
+    position: sticky;
+    top: 0;
+    height: fit-content;
+  }
+
+  .step-list {
+    list-style: none;
+  }
+
+  .step-list li {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 0;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mid);
+    cursor: pointer;
+    transition: color 0.2s;
+    border-bottom: 1px solid var(--gray);
+  }
+
+  .step-list li:last-child { border-bottom: none; }
+
+  .step-list li.active {
+    color: var(--black);
+    font-weight: 500;
+  }
+
+  .step-num {
+    width: 20px;
+    height: 20px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    flex-shrink: 0;
+  }
+
+  .step-list li.done .step-num {
+    background: var(--black);
+    color: var(--white);
+    border-color: var(--black);
+  }
+
+  /* Form Main */
+  .form-main {
+    padding: 48px 64px;
+    max-width: 680px;
+  }
+
+  .form-section {
+    display: none;
+    animation: fadeIn 0.3s ease;
+  }
+
+  .form-section.active { display: block; }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(8px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .section-header {
+    margin-bottom: 40px;
+    padding-bottom: 24px;
+    border-bottom: 1px solid var(--gray);
+  }
+
+  .section-number {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--mid);
+    letter-spacing: 0.1em;
+    margin-bottom: 8px;
+  }
+
+  .section-title {
+    font-size: 22px;
+    font-weight: 400;
+    letter-spacing: -0.01em;
+  }
+
+  /* Field Groups */
+  .field-group {
+    margin-bottom: 32px;
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    margin-bottom: 32px;
+  }
+
+  label {
+    display: block;
+    font-family: var(--mono);
+    font-size: 11px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--black);
+    margin-bottom: 10px;
+  }
+
+  label .req {
+    color: var(--mid);
+    margin-left: 2px;
+  }
+
+  input, textarea {
+    width: 100%;
+    background: transparent;
+    border: none;
+    border-bottom: 1px solid var(--black);
+    padding: 10px 0;
+    font-family: var(--sans);
+    font-size: 15px;
+    font-weight: 300;
+    color: var(--black);
+    outline: none;
+    transition: border-color 0.2s;
+    -webkit-appearance: none;
+    border-radius: 0;
+  }
+
+  input:focus, textarea:focus {
+    border-bottom-color: var(--black);
+    border-bottom-width: 2px;
+  }
+
+  input::placeholder, textarea::placeholder {
+    color: var(--mid);
+    font-style: italic;
+  }
+
+  textarea {
+    resize: none;
+    height: 80px;
+    line-height: 1.6;
+  }
+
+  /* Buttons */
+  .btn-row {
+    display: flex;
+    gap: 16px;
+    align-items: center;
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--gray);
+  }
+
+  .btn {
+    font-family: var(--mono);
+    font-size: 12px;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    padding: 14px 28px;
+    cursor: pointer;
+    border: 1px solid var(--black);
+    transition: all 0.2s;
+    background: transparent;
+  }
+
+  .btn-primary {
+    background: var(--black);
+    color: var(--white);
+  }
+
+  .btn-primary:hover {
+    background: var(--white);
+    color: var(--black);
+  }
+
+  .btn-secondary {
+    color: var(--black);
+  }
+
+  .btn-secondary:hover {
+    background: var(--black);
+    color: var(--white);
+  }
+
+  .btn:disabled {
+    opacity: 0.3;
+    cursor: not-allowed;
+  }
+
+  /* Progress */
+  .progress-bar {
+    height: 1px;
+    background: var(--gray);
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    z-index: 100;
+  }
+
+  .progress-fill {
+    height: 100%;
+    background: var(--black);
+    transition: width 0.4s ease;
+  }
+
+  /* Success */
+  .success-screen {
+    display: none;
+    padding: 80px 64px;
+    text-align: left;
+  }
+
+  .success-screen.active { display: block; }
+
+  .success-icon {
+    width: 48px;
+    height: 48px;
+    border: 1px solid var(--black);
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    margin-bottom: 32px;
+  }
+
+  .success-screen h2 {
+    font-size: 32px;
+    font-weight: 300;
+    letter-spacing: -0.02em;
+    margin-bottom: 16px;
+  }
+
+  .success-screen p {
+    color: var(--mid);
+    font-size: 15px;
+    line-height: 1.6;
+    max-width: 440px;
+  }
+
+  .success-meta {
+    margin-top: 48px;
+    padding-top: 32px;
+    border-top: 1px solid var(--gray);
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mid);
+  }
+
+  /* Loading */
+  .loading {
+    display: none;
+    align-items: center;
+    gap: 12px;
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--mid);
+  }
+
+  .loading.active { display: flex; }
+
+  .spinner {
+    width: 16px;
+    height: 16px;
+    border: 1px solid var(--gray);
+    border-top-color: var(--black);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* Error */
+  .error-msg {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #c0392b;
+    margin-top: 6px;
+    display: none;
+  }
+
+  .field-group.error input,
+  .field-group.error textarea {
+    border-bottom-color: #c0392b;
+  }
+
+  .field-group.error .error-msg { display: block; }
+
+  /* Footer */
+  footer {
+    border-top: 1px solid var(--gray);
+    padding: 24px 48px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  footer p {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--mid);
+  }
+
+  @media (max-width: 768px) {
+    header { padding: 20px 24px; }
+    .hero { padding: 48px 24px 40px; }
+    .form-container { grid-template-columns: 1fr; }
+    .sidebar { display: none; }
+    .form-main { padding: 32px 24px; }
+    .field-row { grid-template-columns: 1fr; }
+    .success-screen { padding: 48px 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div class="progress-bar">
+  <div class="progress-fill" id="progressFill" style="width: 33%"></div>
+</div>
+
+<header>
+  <div class="logo"><span></span>AuditIQ</div>
+  <div class="tagline">Audit smarter, automate faster</div>
+</header>
+
+<section class="hero">
+  <div class="hero-label">Workflow Audit Intake</div>
+  <h1>Tell us about your <em>manual work</em></h1>
+  <p>We'll analyze your workflows with AI and deliver a full automation roadmap with ROI projections — in minutes.</p>
+</section>
+
+<div class="form-container">
+  <aside class="sidebar">
+    <ul class="step-list" id="stepList">
+      <li class="active" data-step="1">
+        <span class="step-num">1</span>
+        Company Info
+      </li>
+      <li data-step="2">
+        <span class="step-num">2</span>
+        Manual Tasks
+      </li>
+      <li data-step="3">
+        <span class="step-num">3</span>
+        Context
+      </li>
+    </ul>
+  </aside>
+
+  <main class="form-main">
+
+    <!-- Section 1 -->
+    <div class="form-section active" id="section1">
+      <div class="section-header">
+        <div class="section-number">01 / 03</div>
+        <div class="section-title">Company Information</div>
+      </div>
+
+      <div class="field-group" id="fg-company">
+        <label>Company Name <span class="req">*</span></label>
+        <input type="text" id="companyName" placeholder="e.g. Acme Corp" />
+        <div class="error-msg">This field is required</div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group" id="fg-department">
+          <label>Department <span class="req">*</span></label>
+          <input type="text" id="department" placeholder="e.g. Operations" />
+          <div class="error-msg">Required</div>
+        </div>
+        <div class="field-group" id="fg-teamSize">
+          <label>Team Size <span class="req">*</span></label>
+          <input type="number" id="teamSize" placeholder="e.g. 8" min="1" />
+          <div class="error-msg">Required</div>
+        </div>
+      </div>
+
+      <div class="field-group" id="fg-hourlyRate">
+        <label>Average Hourly Rate (USD) <span class="req">*</span></label>
+        <input type="number" id="hourlyRate" placeholder="e.g. 35" min="1" />
+        <div class="error-msg">Required</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goToSection(2)">Continue</button>
+      </div>
+    </div>
+
+    <!-- Section 2 -->
+    <div class="form-section" id="section2">
+      <div class="section-header">
+        <div class="section-number">02 / 03</div>
+        <div class="section-title">Manual Tasks</div>
+      </div>
+
+      <div class="field-group" id="fg-taskName">
+        <label>What are these manual tasks? <span class="req">*</span></label>
+        <input type="text" id="taskName" placeholder="e.g. Manual reporting, CRM data entry" />
+        <div class="error-msg">Required</div>
+      </div>
+
+      <div class="field-row">
+        <div class="field-group" id="fg-minutesPerTask">
+          <label>Time per instance (mins) <span class="req">*</span></label>
+          <input type="number" id="minutesPerTask" placeholder="e.g. 45" min="1" />
+          <div class="error-msg">Required</div>
+        </div>
+        <div class="field-group" id="fg-timesPerWeek">
+          <label>Frequency per week <span class="req">*</span></label>
+          <input type="number" id="timesPerWeek" placeholder="e.g. 10" min="1" />
+          <div class="error-msg">Required</div>
+        </div>
+      </div>
+
+      <div class="field-group" id="fg-toolsUsed">
+        <label>Tools currently used <span class="req">*</span></label>
+        <input type="text" id="toolsUsed" placeholder="e.g. Excel, Gmail, Slack" />
+        <div class="error-msg">Required</div>
+      </div>
+
+      <div class="field-group" id="fg-painPoints">
+        <label>What makes these tasks painful? <span class="req">*</span></label>
+        <textarea id="painPoints" placeholder="Describe the inefficiencies..."></textarea>
+        <div class="error-msg">Required</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="goToSection(3)">Continue</button>
+        <button class="btn btn-secondary" onclick="goToSection(1)">Back</button>
+      </div>
+    </div>
+
+    <!-- Section 3 -->
+    <div class="form-section" id="section3">
+      <div class="section-header">
+        <div class="section-number">03 / 03</div>
+        <div class="section-title">Context & Goals</div>
+      </div>
+
+      <div class="field-group" id="fg-topPainPoints">
+        <label>Top 3 operational pain points <span class="req">*</span></label>
+        <textarea id="topPainPoints" placeholder="e.g. Manual reporting, client onboarding, invoice tracking"></textarea>
+        <div class="error-msg">Required</div>
+      </div>
+
+      <div class="field-group" id="fg-expectations">
+        <label>What does success look like? <span class="req">*</span></label>
+        <textarea id="expectations" placeholder="e.g. Save 15 hours per week, reduce errors to zero"></textarea>
+        <div class="error-msg">Required</div>
+      </div>
+
+      <div class="btn-row">
+        <button class="btn btn-primary" onclick="submitForm()" id="submitBtn">Submit Audit</button>
+        <button class="btn btn-secondary" onclick="goToSection(2)">Back</button>
+        <div class="loading" id="loadingIndicator">
+          <div class="spinner"></div>
+          Submitting...
+        </div>
+      </div>
+    </div>
+
+    <!-- Success -->
+    <div class="success-screen" id="successScreen">
+      <div class="success-icon">✓</div>
+      <h2>Audit submitted.</h2>
+      <p>Your workflow audit is being analyzed. You'll receive a full automation roadmap with ROI projections in your inbox shortly.</p>
+      <div class="success-meta">
+        Powered by AuditIQ — Audit smarter, automate faster.
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<footer>
+  <p>© 2026 AuditIQ</p>
+  <p>Powered by Claude AI</p>
+</footer>
+
+<script>
+  // ⚠️ REPLACE THIS WITH YOUR n8n PRODUCTION WEBHOOK URL
+  const WEBHOOK_URL = 'https://primary-production-5505b.up.railway.app/webhook/auditIQ';
+
+  let currentSection = 1;
+  const totalSections = 3;
+
+  function goToSection(num) {
+    if (num > currentSection && !validateSection(currentSection)) return;
+
+    document.getElementById(`section${currentSection}`).classList.remove('active');
+    currentSection = num;
+    document.getElementById(`section${currentSection}`).classList.add('active');
+
+    // Update sidebar
+    document.querySelectorAll('.step-list li').forEach(li => {
+      const step = parseInt(li.dataset.step);
+      li.classList.remove('active', 'done');
+      if (step === currentSection) li.classList.add('active');
+      if (step < currentSection) li.classList.add('done');
+    });
+
+    // Update progress
+    const progress = (currentSection / totalSections) * 100;
+    document.getElementById('progressFill').style.width = progress + '%';
+
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function validateSection(section) {
+    let valid = true;
+
+    const fields = {
+      1: ['company', 'department', 'teamSize', 'hourlyRate'],
+      2: ['taskName', 'minutesPerTask', 'timesPerWeek', 'toolsUsed', 'painPoints'],
+      3: ['topPainPoints', 'expectations']
+    };
+
+    const ids = {
+      1: ['companyName', 'department', 'teamSize', 'hourlyRate'],
+      2: ['taskName', 'minutesPerTask', 'timesPerWeek', 'toolsUsed', 'painPoints'],
+      3: ['topPainPoints', 'expectations']
+    };
+
+    const fgIds = {
+      1: ['fg-company', 'fg-department', 'fg-teamSize', 'fg-hourlyRate'],
+      2: ['fg-taskName', 'fg-minutesPerTask', 'fg-timesPerWeek', 'fg-toolsUsed', 'fg-painPoints'],
+      3: ['fg-topPainPoints', 'fg-expectations']
+    };
+
+    ids[section].forEach((id, i) => {
+      const el = document.getElementById(id);
+      const fg = document.getElementById(fgIds[section][i]);
+      if (!el.value.trim()) {
+        fg.classList.add('error');
+        valid = false;
+      } else {
+        fg.classList.remove('error');
+      }
+    });
+
+    return valid;
+  }
+
+  async function submitForm() {
+    if (!validateSection(3)) return;
+
+    const submitBtn = document.getElementById('submitBtn');
+    const loading = document.getElementById('loadingIndicator');
+
+    submitBtn.style.display = 'none';
+    loading.classList.add('active');
+
+    const payload = {
+      event_type: "form_response",
+      form_response: {
+        submitted_at: new Date().toISOString(),
+        answers: [
+          { type: "text", text: document.getElementById('companyName').value, field: { id: "R0LwADhfU3Fm", type: "short_text" }},
+          { type: "text", text: document.getElementById('department').value, field: { id: "v6uJx8KB0nb8", type: "short_text" }},
+          { type: "number", number: parseInt(document.getElementById('teamSize').value), field: { id: "MkNd0jXKkwN4", type: "number" }},
+          { type: "number", number: parseFloat(document.getElementById('hourlyRate').value), field: { id: "BNfB8gmsVnZk", type: "number" }},
+          { type: "text", text: document.getElementById('taskName').value, field: { id: "ALwt63JqTG1j", type: "short_text" }},
+          { type: "number", number: parseInt(document.getElementById('minutesPerTask').value), field: { id: "rGrfI2Cmw7r0", type: "number" }},
+          { type: "text", text: document.getElementById('timesPerWeek').value, field: { id: "JOFIOQtN1Jm6", type: "long_text" }},
+          { type: "text", text: document.getElementById('toolsUsed').value, field: { id: "0rCEKXPafp2P", type: "long_text" }},
+          { type: "text", text: document.getElementById('painPoints').value, field: { id: "UHmSfKQCCsn2", type: "long_text" }},
+          { type: "text", text: document.getElementById('topPainPoints').value, field: { id: "r7DGaq1waui4", type: "long_text" }},
+          { type: "text", text: document.getElementById('expectations').value, field: { id: "KzlsseLsFfi4", type: "long_text" }}
+        ]
+      }
+    };
+
+    try {
+      await fetch(WEBHOOK_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload)
+      });
+
+      loading.classList.remove('active');
+      document.getElementById('section3').classList.remove('active');
+      document.getElementById('successScreen').classList.add('active');
+      document.getElementById('progressFill').style.width = '100%';
+
+    } catch (error) {
+      loading.classList.remove('active');
+      submitBtn.style.display = 'block';
+      alert('Something went wrong. Please try again.');
+    }
+  }
+</script>
+
+</body>
+</html>
